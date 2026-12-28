@@ -151,6 +151,13 @@ fn layout_and_confirmation() {
                     .unwrap_or_else(|| panic!("missing {name}"));
                 assert!(pos.x < size[0] && pos.y < size[1], "{name} {pos:?}");
             }
+            if cfg!(feature = "standalone") {
+                let (_, pos) = labels
+                    .iter()
+                    .find(|(s, _)| s.contains("보드 설치 후 자동 재부팅"))
+                    .expect("missing standalone reboot option");
+                assert!(pos.x < size[0] && pos.y < size[1], "reboot option {pos:?}");
+            }
         }
     }
     app.change_mode(Mode::Restore);
@@ -287,4 +294,67 @@ fn username_defaults_and_blocks_invalid_accounts() {
     app.password = "ExamplePass12".into();
     app.password_again = app.password.clone();
     assert!(!app.can_start());
+}
+
+#[test]
+fn standalone_auto_reboot_defaults_on_and_completion_separates_windows_from_ubuntu() {
+    let app = InstallerApp::new();
+    assert_eq!(app.auto_reboot, cfg!(feature = "standalone"));
+    if cfg!(feature = "standalone") {
+        assert!(auto_reboot_summary(app.auto_reboot).contains("60초"));
+        let message = install_completion_message("ubuntu", true);
+        assert!(message.contains("Windows 설치기"));
+        assert!(message.contains("Ubuntu 초기 설정 완료를 뜻하지 않습니다"));
+        assert!(message.contains("60초 안내 후 자동 재부팅"));
+        assert!(message.contains("sudo shutdown -c"));
+        assert!(install_completion_message("ubuntu", false).contains("자동 재부팅은 하지 않습니다"));
+    }
+}
+
+#[test]
+fn standalone_final_approval_displays_reboot_and_destructive_safety_details() {
+    if !cfg!(feature = "standalone") {
+        return;
+    }
+    let ctx = egui::Context::default();
+    let mut app = InstallerApp::new();
+    app.busy = true;
+    let (tx, _rx) = mpsc::channel();
+    app.confirmation = Some(ConfirmDialog {
+        serial: "serial".into(),
+        backup: PathBuf::from(r"C:\SM6225\backup"),
+        wifi_summary: "Wi-Fi 사용 안 함".into(),
+        ssh_summary: "SSH 사용 안 함".into(),
+        reply: tx,
+    });
+    let mut rendered_frames = Vec::new();
+    for frame in 0..4 {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(940.0, 760.0),
+            )),
+            time: Some(frame as f64 / 60.0),
+            ..Default::default()
+        };
+        let out = ctx.run(input, |ctx| app.render(ctx));
+        rendered_frames.push(
+            out.shapes
+                .iter()
+                .filter_map(|shape| match &shape.shape {
+                    egui::Shape::Text(text) => Some(text.galley.text().to_string()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+                .join(" "),
+        );
+    }
+    let text = rendered_frames.join(" ");
+    assert!(text.contains("첫 부팅 동작"));
+    assert!(text.contains("60초 안내 후 자동 재부팅"));
+    assert!(text.contains("sudo shutdown -c"));
+    assert!(text.contains("UFS 저장 공간을 초기화"));
+    assert!(text.contains("USB를 유지하세요"));
+    assert!(text.contains("Ubuntu 설치 진행"));
+    assert!(text.contains("설치 취소"));
 }

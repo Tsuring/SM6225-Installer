@@ -226,6 +226,7 @@ fn settings(
     username: &str,
     hostname: &str,
     hashed: &[u8],
+    auto_reboot: bool,
 ) -> Result<Zeroizing<Vec<u8>>> {
     net.validate()?;
     ensure!(
@@ -235,7 +236,7 @@ fn settings(
             && hashed.starts_with(b"$2b$12$"),
         "계정 설정 오류"
     );
-    let mut v = json!({"user":username,"hostname":hostname,"hash":std::str::from_utf8(hashed)?,"ssh":net.ssh.is_some()});
+    let mut v = json!({"user":username,"hostname":hostname,"hash":std::str::from_utf8(hashed)?,"ssh":net.ssh.is_some(),"auto_reboot":auto_reboot});
     if let Some(w) = &net.wifi {
         v["ssid"] = json!(w.ssid);
         v["password"] = json!(w.password.as_str());
@@ -262,10 +263,11 @@ pub fn build(
     username: &str,
     hostname: &str,
     hashed: &[u8],
+    auto_reboot: bool,
     notify: &mut dyn FnMut(&str, f32),
 ) -> Result<()> {
     use windows_sys::Win32::System::{Ioctl::FSCTL_SET_SPARSE, IO::DeviceIoControl};
-    let cfg = settings(net, username, hostname, hashed)?;
+    let cfg = settings(net, username, hostname, hashed, auto_reboot)?;
     let doc: Value = serde_json::from_slice(MAP)?;
     validate(&doc)?;
     let spans = doc["spans"].as_array().context("디스크 레이아웃 오류")?;
@@ -411,17 +413,60 @@ mod tests {
             } else {
                 None
             };
-            let b = settings(&n, "testlab", "sm6225", h.as_bytes())?;
-            let v: Value = serde_json::from_slice(&b)?;
+            for auto_reboot in [false, true] {
+                let b = settings(&n, "testlab", "sm6225", h.as_bytes(), auto_reboot)?;
+                let v: Value = serde_json::from_slice(&b)?;
+                ensure!(
+                    v["ssh"] == (mode & 2 != 0)
+                        && v["auto_reboot"] == auto_reboot
+                        && v["ssid"].is_string() == (mode & 1 != 0)
+                        && b.len() == 16384,
+                    "설정 오류"
+                );
+            }
+        }
+        Ok(())
+    }
+    #[test]
+    #[ignore = "Build an offline LU0 fixture from a read-only stock directory"]
+    fn stock_base_seed() -> Result<()> {
+        let home = std::path::PathBuf::from(std::env::var_os("SM_CHECK").context("SM_CHECK")?);
+        let stock = std::path::PathBuf::from(std::env::var_os("SM_STOCK").context("SM_STOCK")?);
+        let mut log = |_: &str, _: f32| {};
+        let net = Network {
+            wifi: None,
+            ssh: Some(Ssh::Password),
+        };
+        let _guard = prepare(&home, &net, &mut log)?;
+        for (enabled, name) in [(true, "auto.img"), (false, "manual.img")] {
+            let passwd = bcrypt::hash_with_result(uuid::Uuid::new_v4().to_string().as_bytes(), 12)?
+                .format_for_version(bcrypt::Version::TwoB);
+            let file = home.join(name);
+            build(
+                &home,
+                &stock,
+                &file,
+                &net,
+                "testlab",
+                "sm6225",
+                passwd.as_bytes(),
+                enabled,
+                &mut log,
+            )?;
+            let mut f = File::open(&file)?;
+            let doc: Value = serde_json::from_slice(MAP)?;
+            f.seek(SeekFrom::Start(num(&doc["seed"])? as u64))?;
+            let mut cfg = vec![0; 16384];
+            f.read_exact(&mut cfg)?;
+            let v: Value = serde_json::from_slice(&cfg)?;
             ensure!(
-                v["ssh"] == (mode & 2 != 0)
-                    && v["ssid"].is_string() == (mode & 1 != 0)
-                    && b.len() == 16384,
-                "설정 오류"
+                v["auto_reboot"] == enabled && v["ssh"] == true,
+                "boot choice mismatch"
             );
         }
         Ok(())
     }
+
     #[test]
     #[ignore]
     fn base_disk() -> Result<()> {
@@ -462,6 +507,7 @@ mod tests {
             "testlab",
             "sm6225",
             h.as_bytes(),
+            true,
             &mut log,
         )?;
         Ok(())

@@ -116,6 +116,7 @@ struct InstallerApp {
     mode: Mode,
     hostname: String,
     username: String,
+    auto_reboot: bool,
     output_folder: String,
     job_folder: String,
     existing_folder: String,
@@ -166,6 +167,7 @@ impl InstallerApp {
             output_folder: dirs_home(),
             hostname: crate::hostname::DEFAULT.trim().to_owned(),
             username: "ubuntu".to_owned(),
+            auto_reboot: cfg!(feature = "standalone"),
             job_folder: String::new(),
             existing_folder: String::new(),
             restore_backup: String::new(),
@@ -498,6 +500,7 @@ impl InstallerApp {
         };
         let hostname = self.hostname.clone();
         let username = self.username.clone();
+        let auto_reboot = self.auto_reboot;
         let programmer = self.programmer_arg();
         let network = self.take_network();
         self.selected_wifi_summary = network.wifi.as_ref().map_or_else(
@@ -553,6 +556,7 @@ impl InstallerApp {
                     network,
                     hostname,
                     username,
+                    auto_reboot,
                     programmer,
                     tx.clone(),
                 )
@@ -653,7 +657,11 @@ impl InstallerApp {
                                             .to_owned()
                                     }
                                 } else if installed {
-                                    format!("설치 및 기기 검증이 끝났습니다. 전원과 연결을 유지하고 본체의 Ubuntu 로그인 후 인터넷에 연결해 자동 설정 완료를 확인하세요. 계정 이름은 {}입니다.", self.username)
+                                    if cfg!(feature = "standalone") {
+                                        install_completion_message(&self.username, self.auto_reboot)
+                                    } else {
+                                        format!("설치 및 기기 검증이 끝났습니다. 전원과 연결을 유지하고 본체의 Ubuntu 로그인 후 인터넷에 연결해 자동 설정 완료를 확인하세요. 계정 이름은 {}입니다.", self.username)
+                                    }
                                 } else {
                                     "설치가 취소되었습니다. 기기 기록은 변경하지 않았습니다."
                                         .to_owned()
@@ -781,6 +789,8 @@ impl InstallerApp {
         })
             .collapsible(false)
             .resizable(false)
+            .vscroll(self.mode == Mode::Restore)
+            .max_height((ctx.screen_rect().height() - 96.0).max(320.0))
             .default_width(520.0)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
@@ -815,16 +825,15 @@ impl InstallerApp {
                         }
                     });
                 } else {
-                    ui.heading("Ubuntu 설치를 계속할까요?");
-                    ui.add_space(8.0);
+                    egui::ScrollArea::vertical()
+                    .max_height((ctx.screen_rect().height() - 360.0).clamp(170.0, 310.0))
+                    .show(ui, |ui| {
                     ui.label(format!("칩 식별자   {}", dialog.serial));
                     ui.label(format!("Android 전체 백업 검증 완료\n{}", dialog.backup.display()));
                     ui.add_space(6.0);
                     ui.label(&dialog.wifi_summary);
-                    ui.label(format!("호스트명   {}", self.hostname));
-                    ui.label(format!("Ubuntu 계정   {}", self.username));
+                    ui.label(format!("Ubuntu 계정   {}    ·    호스트명   {}", self.username, self.hostname));
                     if cfg!(feature="standalone"){
-                        ui.label("SSH는 기본 포함됩니다. 첫 부팅 시 보드 패키지 의존성을 내려받습니다.");
                         if !self.wifi_enabled && self.selected_wifi_summary.contains("사용 안 함"){
                             ui.label("Wi-Fi를 설정하지 않았다면 유선 인터넷을 연결하세요.");
                         }
@@ -837,12 +846,23 @@ impl InstallerApp {
                     } else {
                         ui.label("Firehose   동봉본");
                     }
-                    ui.add_space(8.0);
+                    });
+                    ui.separator();
                     ui.colored_label(
                         if ctx.style().visuals.dark_mode { egui::Color32::LIGHT_RED } else { RED },
-                        "계속하면 6개 LUN을 4개로 전환하고 기기의 사용자 데이터가 삭제됩니다.",
+                        "승인하면 UFS 저장 공간을 초기화합니다. Android와 모든 사용자 데이터가 삭제됩니다.",
                     );
-                    ui.label("전원과 USB 연결을 유지해야 합니다.");
+                    ui.strong("승인 후 전원과 USB를 유지하세요. 설치를 중단하면 부팅할 수 없게 될 수 있습니다.");
+                    if cfg!(feature = "standalone") {
+                        ui.add_space(5.0);
+                        ui.label(format!("첫 부팅 동작   {}", auto_reboot_summary(self.auto_reboot)));
+                        if self.auto_reboot {
+                            ui.label("기록 후에도 본체에서 약 25~30분간 설치가 이어집니다. 전원과 인터넷을 유지하세요.");
+                            ui.label("재부팅 예고가 뜨면 sudo shutdown -c 명령으로 예약만 취소할 수 있습니다.");
+                        } else {
+                            ui.label("Windows 설치기 완료 뒤에도 Ubuntu 초기 설정이 이어집니다. 자동 재부팅은 하지 않으며 설정 완료 후 직접 재부팅하세요.");
+                        }
+                    }
                     ui.add_space(16.0);
                     ui.horizontal(|ui| {
                         if ui.button("설치 취소").clicked() || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
@@ -873,28 +893,37 @@ impl eframe::App for InstallerApp {
 impl InstallerApp {
     fn render(&mut self, ctx: &egui::Context) {
         if ctx.input(|input| input.viewport().close_requested()) {
-            if self.busy {
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            } else if !self.closing_prompt {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            if !self.closing_prompt {
                 self.closing_prompt = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             }
         }
 
         self.surface(ctx);
         self.draw_confirmation(ctx);
-        if self.closing_prompt && !self.busy {
+        if self.closing_prompt {
             egui::Window::new("설치기 닫기")
                 .collapsible(false)
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
-                    ui.label("설치기를 닫으시겠습니까?");
+                    if self.busy {
+                        ui.heading("작업 중에는 설치기를 닫을 수 없습니다.");
+                        if self.confirmation.is_some() {
+                            ui.label("아직 기기 기록 전입니다. 계속하지 않으려면 설치 확인창에서 ‘설치 취소’를 선택하세요.");
+                        } else if self.stage.is_some_and(|stage| stage >= 4) {
+                            ui.label("UFS 전환·기록·기기 검증 중입니다. 전원과 USB를 유지하고 작업을 중단하지 마세요.");
+                        } else {
+                            ui.label("백업 또는 설치 준비가 진행 중입니다. 전원과 USB 연결을 유지하고 이 창을 열어 두세요.");
+                        }
+                    } else {
+                        ui.label("설치기를 닫으시겠습니까?");
+                    }
                     ui.horizontal(|ui| {
                         if ui.button("계속 사용").clicked() {
                             self.closing_prompt = false;
                         }
-                        if ui.button("닫기").clicked() {
+                        if !self.busy && ui.button("닫기").clicked() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     });
@@ -902,7 +931,11 @@ impl InstallerApp {
         }
         if let Some((installed, message)) = &self.finished {
             let title = if *installed {
-                "설치 완료"
+                if self.mode == Mode::Install && cfg!(feature = "standalone") {
+                    "기록 완료 · Ubuntu 설정 진행 중"
+                } else {
+                    "설치 완료"
+                }
             } else {
                 "설치 취소"
             };
@@ -910,6 +943,7 @@ impl InstallerApp {
             egui::Window::new(title)
                 .collapsible(false)
                 .resizable(false)
+                .default_width(500.0)
                 .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
                 .show(ctx, |ui| {
                     ui.label(message.as_str());
@@ -941,6 +975,26 @@ fn public_key_algorithm(key: &str) -> Option<&'static str> {
         "ecdsa-sha2-nistp256" | "ecdsa-sha2-nistp384" | "ecdsa-sha2-nistp521" => Some("ECDSA"),
         _ => None,
     }
+}
+
+fn auto_reboot_summary(enabled: bool) -> &'static str {
+    if enabled {
+        "켬 · Ubuntu 보드 검증 뒤 60초 안내 후 자동 재부팅"
+    } else {
+        "끔 · Ubuntu 설정 완료 뒤 직접 재부팅"
+    }
+}
+
+fn install_completion_message(username: &str, auto_reboot: bool) -> String {
+    let next = if auto_reboot {
+        "검증이 끝나면 60초 안내 후 자동 재부팅합니다. 재부팅 예고가 뜨면 sudo shutdown -c 명령으로 예약만 취소할 수 있습니다."
+    } else {
+        "자동 재부팅은 하지 않습니다. READY를 확인한 뒤 직접 재부팅하세요."
+    };
+    format!(
+        "Windows 설치기의 기록 완료는 Ubuntu 초기 설정 완료를 뜻하지 않습니다.\n\n로그인 화면이 떠도 약 25~30분간 설치가 이어질 수 있습니다. 전원과 인터넷을 유지하세요.\n\n{} 계정에서 완료 확인\nsudo test -f /var/lib/sm6225-setup/ready && echo READY\n\n{}",
+        username, next
+    )
 }
 
 fn valid_public_key(key: &str) -> bool {

@@ -514,6 +514,7 @@ pub fn install(
     network: crate::network::Network,
     hostname: String,
     username: String,
+    auto_reboot: bool,
     programmer: Choice,
     tx: Sender<Event>,
 ) -> Result<bool> {
@@ -522,6 +523,8 @@ pub fn install(
         "절전 방지 요청 실패"
     );
     let _awake = Awake;
+    #[cfg(not(feature = "standalone"))]
+    let _ = auto_reboot;
     network.validate()?;
     ensure!(
         crate::account::valid(&username),
@@ -743,9 +746,15 @@ pub fn install(
             &username,
             &hostname,
             hashed.as_bytes(),
+            auto_reboot,
             &mut |s, p| update(3, s, 0.55 * p),
         )?;
         log("Ubuntu Base와 첫 부팅용 설정 생성 완료")?;
+        log(if auto_reboot {
+            "보드 설치와 검증 성공 후 60초 뒤 한 번 자동 재부팅"
+        } else {
+            "보드 설치 완료 후 수동 재부팅"
+        })?;
     }
     #[cfg(not(feature = "standalone"))]
     {

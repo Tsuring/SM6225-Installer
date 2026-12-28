@@ -14,6 +14,9 @@ fn preview_frames() {
         ("network", 940, 706, false),
         ("small", 720, 650, true),
         ("dark", 940, 706, true),
+        ("reboot-off", 940, 706, true),
+        ("approval", 720, 650, true),
+        ("complete", 940, 706, true),
         ("active", 940, 706, true),
         ("transfer", 940, 706, true),
         ("key", 940, 706, true),
@@ -33,6 +36,9 @@ fn preview_frames() {
         app.percent_label = "준비 완료".into();
         app.wifi_enabled = enabled;
         app.ssh_enabled = enabled;
+        if name == "reboot-off" {
+            app.auto_reboot = false;
+        }
         if enabled {
             app.wifi_ssid = "Home WiFi".into();
             app.wifi_password = "sample-pass".into();
@@ -57,6 +63,20 @@ fn preview_frames() {
             app.stage_fraction = 0.50;
             app.percent_label = "50.0%".to_owned();
             app.stage_label = "Ubuntu 전송 중 · 전원과 USB를 유지하세요".to_owned();
+        }
+        let (reply, _rx) = mpsc::channel();
+        if name == "approval" {
+            app.busy = true;
+            app.confirmation = Some(ConfirmDialog {
+                serial: "12345678".into(),
+                backup: PathBuf::from(r"C:\SM6225\InstallWork\Android"),
+                wifi_summary: "Wi-Fi 사용".into(),
+                ssh_summary: "SSH 공개키 전용".into(),
+                reply,
+            });
+        }
+        if name == "complete" {
+            app.finished = Some((true, install_completion_message(&app.username, true)));
         }
         let mut atlas = Vec::new();
         let mut stride = 0;

@@ -178,6 +178,16 @@ fn symbol(ui: &mut Ui, kind: u8, c: Theme) {
             }
             p.circle_filled(pt(16., 23.), 1.7, c.accent);
         }
+        4 => {
+            let arc = (0..=36)
+                .map(|i| {
+                    let a = i as f32 * 0.145 - 1.9;
+                    (16. + 8. * a.cos(), 16. + 8. * a.sin())
+                })
+                .collect();
+            line(arc);
+            line(vec![(9., 19.), (8., 14.), (13., 15.)]);
+        }
         _ => {
             p.rect_stroke(b.shrink2(vec2(6.5, 8.)), 3, stroke, StrokeKind::Inside);
             line(vec![(11., 13.), (14., 16.), (11., 19.)]);
@@ -701,6 +711,37 @@ impl InstallerApp {
                 );
             }
         });
+        if cfg!(feature = "standalone") {
+            ui.add_space(7.);
+            card(ui, c, |ui| {
+                if head(
+                    ui,
+                    c,
+                    4,
+                    "보드 설치 후 자동 재부팅",
+                    Some(self.auto_reboot),
+                    None,
+                ) {
+                    self.auto_reboot = !self.auto_reboot;
+                }
+                if self.auto_reboot {
+                    text(
+                        ui,
+                        "설치와 검증이 끝나면 60초 후 한 번 재부팅합니다.",
+                        c.ink,
+                        13.,
+                    );
+                } else {
+                    text(ui, "설치 완료를 확인한 뒤 직접 재부팅하세요.", c.ink, 13.);
+                }
+                text(
+                    ui,
+                    "첫 부팅 설정에 약 25~30분이 걸립니다. 전원과 인터넷을 유지하세요.",
+                    c.sub,
+                    12.,
+                );
+            });
+        }
         ui.add_space(7.);
         card(ui, c, |ui| {
             ui.horizontal(|ui| {
@@ -792,7 +833,12 @@ impl InstallerApp {
                         13.,
                     );
                 }
-                text(ui, "첫 부팅부터 22번 포트로 접속합니다. 신뢰하는 네트워크에서만 켜세요.", c.sub, 12.);
+                text(
+                    ui,
+                    "첫 부팅부터 22번 포트로 접속합니다. 신뢰하는 네트워크에서만 켜세요.",
+                    c.sub,
+                    12.,
+                );
             } else {
                 text(
                     ui,
@@ -964,8 +1010,8 @@ impl InstallerApp {
                     ui.vertical(|ui| {
                         ui.set_width((ui.available_width() - 200.).max(260.));
                         if self.busy {
-                            text(ui, "전원과 USB 연결을 유지하세요.", c.ink, 14.);
-                            text(ui, "검증이 끝날 때까지 기기를 분리하지 마세요.", c.sub, 12.);
+                            text(ui, "작업 중에는 전원과 USB 연결을 유지하세요.", c.ink, 14.);
+                            text(ui, "작업이 끝날 때까지 케이블을 뽑거나 설치기를 종료하지 마세요.", c.sub, 12.);
                         } else if self.error.is_some() {
                             text(
                                 ui,
@@ -997,7 +1043,7 @@ impl InstallerApp {
                             );
                             text(
                                 ui,
-                                "다음 단계에서 설치를 승인하면 기기 데이터가 지워집니다.",
+                                "승인 후 UFS가 초기화됩니다. 기록 중 전원·USB를 끊거나 취소하지 마세요.",
                                 c.sub,
                                 12.,
                             );
