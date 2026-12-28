@@ -1,0 +1,5 @@
+From 407f7ef735390ac0fff3f96e5f4f755cef7549b7 Mon Sep 17 00:00:00 2001
+From: kirill <sleeply4cat@gmail.com>
+Date: Sat, 31 Oct 2026 14:57:23 +0300
+https://raw.githubusercontent.com/sleeply4cat/aupad-linux/13a818781fc1c86c54b13c3502e8ef47d96dcda2/patches/linux/0021-media-qcom-camss-add-SM6225.patch
+Linux 7.0 Ubuntu CAMSS and GC05A2, with board-specific power controls and compatibility changes.

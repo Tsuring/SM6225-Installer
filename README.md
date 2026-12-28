@@ -45,6 +45,10 @@ systemctl --failed
 
 **Android 복원** restores a verified six-LUN backup from the same device. It requires a separate empty work folder with at least 35 GiB free and an internet connection. Restoring overwrites the current contents. If verification fails during a write, keep the device powered, preserve the logs and diagnose the mismatch before retrying.
 
+## Board drivers
+
+See the [driver sources and build guide](drivers/README.md) for the 16 DKMS packages and 43 modules used on the reference board. The ARM64 server DEB is available separately under [Releases](https://github.com/Tsuring/SM6225-Installer/releases). It includes board-specific firmware and calibration data. The installer handles this package automatically.
+
 ## Verification and scope
 
 The new transfer logic was tested on hardware by reinstalling the system logical unit (LU0) while retaining the existing four-LUN layout. All 119 LU0 ranges matched after correction, and the other three logical units retained their original hashes. This development test is separate from the public installation wizard. The v1.0.0 six-LUN installation and recovery plans were checked in QDL simulation. No end-to-end Android conversion or restore with this exact release is claimed.

@@ -1,0 +1,130 @@
+From 74c876bfd71b1023029a483d7213015201f62b53 Mon Sep 17 00:00:00 2001
+From: Ajay Kumar Nandam <ajay.nandam@oss.qualcomm.com>
+Date: Mon, 20 Apr 2026 23:32:21 +0530
+Subject: [PATCH] ASoC: codecs: wcd937x: fix AUX PA sequencing and mixer
+ controls
+
+Enable AUX PA sequencing during AUX DAC DAPM events and keep the
+AUX-specific RX supplies enabled while the path is active.
+
+Add the missing AUX-related mixer controls, including CLSH PA and
+DSD left/right switches, so AUX playback can be routed from userspace.
+
+Signed-off-by: Ajay Kumar Nandam <ajay.nandam@oss.qualcomm.com>
+Link: https://patch.msgid.link/20260420180221.785113-1-ajay.nandam@oss.qualcomm.com
+Signed-off-by: Mark Brown <broonie@kernel.org>
+---
+ sound/soc/codecs/wcd937x.c | 26 +++++++++++++++++++++++++-
+ 1 file changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/sound/soc/codecs/wcd937x.c b/sound/soc/codecs/wcd937x.c
+index 10a2d598caa71e..72a53f95d68873 100644
+--- a/sound/soc/codecs/wcd937x.c
++++ b/sound/soc/codecs/wcd937x.c
+@@ -546,6 +546,9 @@ static int wcd937x_codec_aux_dac_event(struct snd_soc_dapm_widget *w,
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_ANA_CLK_CTL,
+ 					      BIT(2), BIT(2));
++		snd_soc_component_update_bits(component,
++					      WCD937X_AUX_AUXPA,
++					      BIT(4), BIT(4));
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_DIG_CLK_CTL,
+ 					      BIT(2), BIT(2));
+@@ -562,6 +565,9 @@ static int wcd937x_codec_aux_dac_event(struct snd_soc_dapm_widget *w,
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_ANA_CLK_CTL,
+ 					      BIT(2), 0x00);
++		snd_soc_component_update_bits(component,
++					      WCD937X_AUX_AUXPA,
++					      BIT(4), 0x00);
+ 		break;
+ 	}
+ 
+@@ -730,10 +736,23 @@ static int wcd937x_codec_enable_aux_pa(struct snd_soc_dapm_widget *w,
+ 			snd_soc_component_update_bits(component,
+ 						      WCD937X_ANA_RX_SUPPLIES,
+ 						      BIT(1), BIT(1));
++		/* Enable AUX PA related RX supplies */
++		snd_soc_component_update_bits(component,
++					      WCD937X_ANA_RX_SUPPLIES,
++					      BIT(6), BIT(6));
++		snd_soc_component_update_bits(component,
++					      WCD937X_ANA_RX_SUPPLIES,
++					      BIT(7), BIT(7));
+ 		enable_irq(wcd937x->aux_pdm_wd_int);
+ 		break;
+ 	case SND_SOC_DAPM_PRE_PMD:
+ 		disable_irq_nosync(wcd937x->aux_pdm_wd_int);
++		snd_soc_component_update_bits(component,
++					      WCD937X_ANA_RX_SUPPLIES,
++					      BIT(6), 0x00);
++		snd_soc_component_update_bits(component,
++					      WCD937X_ANA_RX_SUPPLIES,
++					      BIT(7), 0x00);
+ 		break;
+ 	case SND_SOC_DAPM_POST_PMD:
+ 		usleep_range(2000, 2010);
+@@ -2051,7 +2070,12 @@ static const struct snd_kcontrol_new wcd937x_snd_controls[] = {
+ 		       wcd937x_get_swr_port, wcd937x_set_swr_port),
+ 	SOC_SINGLE_EXT("LO Switch", WCD937X_LO, 0, 1, 0,
+ 		       wcd937x_get_swr_port, wcd937x_set_swr_port),
+-
++	SOC_SINGLE_EXT("CLSH PA Switch", WCD937X_CLSH, 0, 1, 0,
++		       wcd937x_get_swr_port, wcd937x_set_swr_port),
++	SOC_SINGLE_EXT("DSD_L Switch", WCD937X_DSD_L, 0, 1, 0,
++		       wcd937x_get_swr_port, wcd937x_set_swr_port),
++	SOC_SINGLE_EXT("DSD_R Switch", WCD937X_DSD_R, 0, 1, 0,
++		       wcd937x_get_swr_port, wcd937x_set_swr_port),
+ 	SOC_SINGLE_EXT("ADC1 Switch", WCD937X_ADC1, 1, 1, 0,
+ 		       wcd937x_get_swr_port, wcd937x_set_swr_port),
+ 	SOC_SINGLE_EXT("ADC2 Switch", WCD937X_ADC2, 1, 1, 0,
+
+--- a/sound/soc/qcom/sm8250.c
++++ b/sound/soc/qcom/sm8250.c
+@@ -2,6 +2,7 @@
+ // Copyright (c) 2020, Linaro Limited
+ 
+ #include <dt-bindings/sound/qcom,q6afe.h>
++#include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>
+ #include <linux/module.h>
+ #include <linux/platform_device.h>
+ #include <sound/soc.h>
+@@ -65,7 +66,8 @@
+ 	struct snd_mask *fmt = hw_param_mask(params, SNDRV_PCM_HW_PARAM_FORMAT);
+ 
+ 	rate->min = rate->max = 48000;
+-	channels->min = channels->max = 2;
++	channels->min = channels->max =
++		snd_soc_rtd_to_cpu(rtd, 0)->id == RX_CODEC_DMA_RX_1 ? 1 : 2;
+ 	snd_mask_set_format(fmt, SNDRV_PCM_FORMAT_S16_LE);
+ 
+ 	return 0;
+@@ -189,12 +191,7 @@
+ }
+ 
+ static const struct of_device_id snd_sm8250_dt_match[] = {
+-	{ .compatible = "fairphone,fp4-sndcard", .data = "sm7225" },
+-	{ .compatible = "fairphone,fp5-sndcard", .data = "qcm6490" },
+-	{ .compatible = "qcom,qrb2210-sndcard", .data = "qcm2290" },
+-	{ .compatible = "qcom,qrb4210-rb2-sndcard", .data = "sm4250" },
+-	{ .compatible = "qcom,qrb5165-rb5-sndcard", .data = "sm8250" },
+-	{ .compatible = "qcom,sm8250-sndcard", .data = "sm8250" },
++	{ .compatible = "qcom,sm6225-audio", .data = "sm6225" },
+ 	{}
+ };
+ 
+@@ -203,11 +200,11 @@
+ static struct platform_driver snd_sm8250_driver = {
+ 	.probe  = sm8250_platform_probe,
+ 	.driver = {
+-		.name = "snd-sm8250",
++		.name = "snd-sm6225-audio",
+ 		.of_match_table = snd_sm8250_dt_match,
+ 	},
+ };
+ module_platform_driver(snd_sm8250_driver);
+ MODULE_AUTHOR("Srinivas Kandagatla <srinivas.kandagatla@linaro.org");
+-MODULE_DESCRIPTION("SM8250 ASoC Machine Driver");
++MODULE_DESCRIPTION("SM6225 mono playback machine driver");
+ MODULE_LICENSE("GPL");

@@ -1,0 +1,4 @@
+obj-m := drivers/gpu/drm/msm/ dispcc-sm6225-dsi.o
+ccflags-y += -I$(src)/clk
+# TRACE_INCLUDE_PATH is relative to include/trace in an in-tree build.
+subdir-ccflags-y += -I$(KBUILD_EXTMOD)/drivers/gpu

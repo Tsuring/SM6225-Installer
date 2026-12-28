@@ -1,0 +1,2 @@
+obj-m += sm6225-slim-bam.o sm6225-slim-ngd.o
+obj-m += bam-dma.o

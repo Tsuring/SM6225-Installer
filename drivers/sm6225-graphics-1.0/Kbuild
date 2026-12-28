@@ -1,0 +1,2 @@
+obj-m := gpucc-sm6225-zonda.o panel-sm6225-ili9881c.o ubwc_config.o
+ccflags-y += -I$(src)/clk
