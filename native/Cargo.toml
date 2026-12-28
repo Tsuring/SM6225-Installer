@@ -1,0 +1,41 @@
+[package]
+name = "sm6225-installer"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+anyhow = "1"
+sha2 = "0.10"
+hex = "0.4"
+crc32fast = "1"
+serde_json = "1"
+uuid = {version="1",features=["v4"]}
+libloading = "0.8"
+regex = "1"
+roxmltree = "0.21"
+serialport = "4.8"
+wait-timeout = "0.2"
+windows-sys = {version="0.61",features=["Win32_Foundation","Win32_Storage_FileSystem","Win32_System_Power","Win32_System_IO","Win32_System_Ioctl","Win32_UI_WindowsAndMessaging","Win32_System_Threading","Win32_Devices_DeviceAndDriverInstallation","Win32_System_Registry","Win32_Devices_Communication","Win32_Security"]}
+eframe = {version="0.31.1",default-features=false,features=["default_fonts","glow"]}
+rfd = "0.15"
+zeroize = "1"
+ssh-key = { version = "0.6", default-features = false, features = ["std","ecdsa"] }
+bcrypt = "0.17"
+flate2 = "1"
+zip = {version="4",default-features=false,features=["deflate-flate2"]}
+chrono = "0.4"
+
+[dev-dependencies]
+image = {version="0.25", default-features=false,features=["png"]}
+
+[profile.release]
+strip = true
+codegen-units = 16
+incremental = false
+
+[features]
+share = []
+standalone = ["share"]
+bundled-firehose = ["standalone"]
+verify-base = ["standalone"]
