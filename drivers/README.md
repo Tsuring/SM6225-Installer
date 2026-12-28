@@ -2,7 +2,7 @@
 
 These are the 16 DKMS source trees used by `sm6225-board 2.6.0+server1` for Ubuntu ARM64. Together they declare 43 kernel modules. The reference board ran Ubuntu's `7.0.0-56-generic` kernel after installation.
 
-The [release assets](https://github.com/Tsuring/SM6225-Installer/releases) include the original server DEB as a separate download. The Windows installer already assembles and installs the board package. A normal installation requires no manual DEB installation.
+The [ARM64 server DEB](https://github.com/Tsuring/SM6225-Installer/releases/download/v1.0.2/sm6225-board_2.6.0%2Bserver1_arm64.deb) is available separately for inspection or manual installation. The Windows installer assembles and installs the board package automatically.
 
 **Compatibility matters.** The DEB includes firmware, boot hooks, services and a camera lens shading profile measured on the reference hardware. The profile may be unsuitable for a different sensor or replacement module. Installing the DEB can update the boot configuration and replace kernel drivers. Use a matching platform and retain a recovery path.
 
