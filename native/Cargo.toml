@@ -35,7 +35,6 @@ codegen-units = 16
 incremental = false
 
 [features]
-share = []
-standalone = ["share"]
+default = ["standalone"]
+standalone = []
 bundled-firehose = ["standalone"]
-verify-base = ["standalone"]

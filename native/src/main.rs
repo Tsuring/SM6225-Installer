@@ -1,26 +1,18 @@
 #![windows_subsystem = "windows"]
-#[cfg_attr(feature = "standalone", allow(dead_code))]
 mod account;
-#[cfg(feature = "standalone")]
 mod fetch;
 mod firmware;
 mod gui;
-#[cfg_attr(feature = "standalone", allow(dead_code))]
 mod hostname;
-#[cfg_attr(feature = "standalone", allow(dead_code))]
 mod image;
 mod job;
-#[cfg_attr(feature = "standalone", allow(dead_code))]
 mod network;
-#[cfg(feature = "standalone")]
 mod online;
-#[cfg(feature = "standalone")]
 mod os_build;
 mod pins;
 mod programmer;
 mod transport;
 mod wlan;
-#[cfg(feature = "standalone")]
 mod xbl_recipe;
 use job::{install, Event};
 const ANDROID: [u64; 6] = [7000064, 2048, 2048, 8192, 786432, 8192];

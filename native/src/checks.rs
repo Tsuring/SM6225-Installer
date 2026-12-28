@@ -1,5 +1,4 @@
 use super::*;
-use std::io::{Seek, SeekFrom};
 
 #[test]
 fn integrated_nv_partition_header_and_payload_are_exact() {
@@ -322,25 +321,6 @@ fn assets() -> PathBuf {
         .join("assets")
 }
 #[test]
-#[ignore = "offline LU3 and QDL simulation with original read-only stock images"]
-fn nv60_rehearsal() -> Result<()> {
-    let a = assets();
-    let _guard = check_assets(&a)?;
-    let stock = env_path("SM_STOCK")?;
-    let out = env_path("SM_NV60_TEST")?;
-    ensure!(!out.exists(), "new test directory required");
-    let nv = firmware::firmware(&stock, &out, &a)?;
-    let mut media = lock(&env_path("SM_NV60_MEDIA")?)?;
-    let h = bcrypt::hash("offline-test-fixture", 12)?;
-    image::materialize(&mut media, &out.join("lun0.img"), &nv, h.as_bytes(), |_| {})?;
-    crate::hostname::apply(&out.join("lun0.img"), "sm6225-test")?;
-    put(&out.join("program.xml"), xml(&UBUNTU))?;
-    let _programmer = copy_verified(&a, &out, "firehose.elf")?;
-    let _images = lock_images(&out, &UBUNTU)?;
-    transport::rehearsal(&a, &out, &UBUNTU, "program.xml")?;
-    Ok(())
-}
-#[test]
 #[ignore = "requires an independent stock backup"]
 fn stock_manifest() -> Result<()> {
     let a = assets();
@@ -351,51 +331,6 @@ fn stock_manifest() -> Result<()> {
         s.proof.images.len() == 6 && s.proof.ranges.len() == 125,
         "incomplete backup"
     );
-    Ok(())
-}
-#[test]
-#[ignore = "requires an Android backup and matching Ubuntu job"]
-fn reference_rebuild() -> Result<()> {
-    let a = assets();
-    let _guard = check_assets(&a)?;
-    let base = env_path("SM_REFERENCE")?;
-    let backup = base.join("Android");
-    let work = base.join("Ubuntu");
-    let out = base.join("native-check");
-    let mut media = lock(
-        &a.parent()
-            .unwrap()
-            .join("SM6225-Installer-0.5.0/system.smp"),
-    )?;
-    let source = candidate(&backup, &a, |_| {})?;
-    ensure!(
-        ranges_text(&source.proof) == fs::read_to_string(backup.join("SHA256-RANGES.txt"))?,
-        "backup ranges"
-    );
-    ensure!(
-        xml(&UBUNTU) == fs::read_to_string(work.join("program.xml"))?,
-        "program XML"
-    );
-    let password_offset = {
-        let mut z = zip::ZipArchive::new(&mut media)?;
-        let meta: serde_json::Value = serde_json::from_reader(z.by_name("system.json")?)?;
-        meta["password"].as_u64().unwrap()
-    };
-    let mut h = Zeroizing::new([0u8; 60]);
-    let mut old = lock(&work.join("lun0.img"))?;
-    old.seek(SeekFrom::Start(password_offset))?;
-    old.read_exact(&mut h[..])?;
-    fs::create_dir(&out)?;
-    let nv = firmware::firmware(&backup, &out, &a)?;
-    image::materialize(&mut media, &out.join("lun0.img"), &nv, &h[..], |_| {})?;
-    let mut files = lock_images(&out, &UBUNTU)?;
-    let generated = hashes(&mut files, &UBUNTU, |_| {})?;
-    let expected = fs::read_to_string(work.join("SHA256-RANGES.txt"))?;
-    ensure!(
-        ranges_text(&generated) == expected,
-        "generated Ubuntu ranges differ"
-    );
-    println!("Android 125, Ubuntu 124, both XML plans match");
     Ok(())
 }
 #[test]
@@ -423,7 +358,6 @@ fn dry_plans() -> Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "standalone")]
 #[test]
 #[ignore = "read-only Android backup validation and QDL simulation only"]
 fn base_roundtrip() -> Result<()> {
@@ -432,13 +366,10 @@ fn base_roundtrip() -> Result<()> {
     let tools = home.join("tools");
     let out = home.join("Ubuntu");
     let _pins = check_assets(&tools)?;
-    let loader = Programmer::load(
-        &tools,
-        Some((
-            stock.join("firehose.elf"),
-            crate::programmer::default_hash().to_owned(),
-        )),
-    )?;
+    let loader = Programmer::load(Some((
+        stock.join("firehose.elf"),
+        crate::programmer::default_hash().to_owned(),
+    )))?;
     let session = Runtime::create(&home, &tools, loader, true)?;
     let check = super::recovery::check_offline(&stock, &tools)?;
     ensure!(check == 125, "Android verification incomplete");
@@ -465,7 +396,6 @@ fn base_roundtrip() -> Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "standalone")]
 #[test]
 #[ignore = "Windows release simulation on the new four-LUN files"]
 fn base_program_plan() -> Result<()> {
@@ -473,13 +403,10 @@ fn base_program_plan() -> Result<()> {
     let tools = home.join("tools");
     let out = home.join("BaseRelease");
     let _locks = check_assets(&tools)?;
-    let p = Programmer::load(
-        &assets(),
-        Some((
-            assets().join("firehose.elf"),
-            crate::programmer::default_hash().into(),
-        )),
-    )?;
+    let p = Programmer::load(Some((
+        assets().join("firehose.elf"),
+        crate::programmer::default_hash().into(),
+    )))?;
     let _guard = p.stage(&out)?;
     let _images = lock_images(&out, &UBUNTU)?;
     put(&out.join("program.xml"), xml(&UBUNTU))?;
@@ -504,7 +431,7 @@ fn embedded_sessions() -> Result<()> {
     for mode in [false, true] {
         let work = root.join(if mode { "install" } else { "restore" });
         fs::create_dir(&work)?;
-        let loader = Programmer::load(&work, None)?;
+        let loader = Programmer::load(None)?;
         let session = Runtime::create(&work, &tools, loader, mode)?;
         assert_eq!(session.loader.digest, crate::programmer::default_hash());
         assert_eq!(

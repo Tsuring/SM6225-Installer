@@ -434,11 +434,7 @@ impl InstallerApp {
                 if self.mode == Mode::Restore {
                     "백업 원본과 분리된 빈 NTFS 폴더 · 35 GiB 이상"
                 } else {
-                    if cfg!(feature = "standalone") {
-                        "로컬 NTFS 70 GiB · 인터넷 연결 필요"
-                    } else {
-                        "로컬 NTFS 드라이브에 70 GiB 이상 필요"
-                    }
+                    "로컬 NTFS 70 GiB · 인터넷 연결 필요"
                 },
                 c.sub,
                 12.,
@@ -514,7 +510,7 @@ impl InstallerApp {
                 });
                 text(
                     ui,
-                    "기존 설치기 0.5.2 등의 백업을 지원합니다. device.json 식별 정보를 확인합니다.",
+                    "백업의 device.json에서 기기 식별 정보를 확인합니다.",
                     c.sub,
                     12.,
                 );
@@ -552,11 +548,7 @@ impl InstallerApp {
             } else {
                 text(
                     ui,
-                    if cfg!(feature = "standalone") {
-                        "기기용 Firehose를 선택하세요. 첫 부팅 시 인터넷이 필요합니다."
-                    } else {
-                        "동봉본이 없습니다. 외부 Firehose를 선택하세요."
-                    },
+                    "기기용 Firehose를 선택하세요. 첫 부팅 시 인터넷이 필요합니다.",
                     c.warning,
                     12.,
                 );
@@ -619,7 +611,7 @@ impl InstallerApp {
             ui.add_space(5.);
             text(
                 ui,
-                "0.5.2 등 백업의 device.json에서 기기 식별 정보를 읽어 대조합니다.",
+                "백업의 device.json과 연결된 기기의 식별 정보를 대조합니다.",
                 c.sub,
                 12.,
             );
@@ -711,37 +703,35 @@ impl InstallerApp {
                 );
             }
         });
-        if cfg!(feature = "standalone") {
-            ui.add_space(7.);
-            card(ui, c, |ui| {
-                if head(
-                    ui,
-                    c,
-                    4,
-                    "보드 설치 후 자동 재부팅",
-                    Some(self.auto_reboot),
-                    None,
-                ) {
-                    self.auto_reboot = !self.auto_reboot;
-                }
-                if self.auto_reboot {
-                    text(
-                        ui,
-                        "설치와 검증이 끝나면 60초 후 한 번 재부팅합니다.",
-                        c.ink,
-                        13.,
-                    );
-                } else {
-                    text(ui, "설치 완료를 확인한 뒤 직접 재부팅하세요.", c.ink, 13.);
-                }
+        ui.add_space(7.);
+        card(ui, c, |ui| {
+            if head(
+                ui,
+                c,
+                4,
+                "보드 설치 후 자동 재부팅",
+                Some(self.auto_reboot),
+                None,
+            ) {
+                self.auto_reboot = !self.auto_reboot;
+            }
+            if self.auto_reboot {
                 text(
                     ui,
-                    "첫 부팅 설정에 약 25~30분이 걸립니다. 전원과 인터넷을 유지하세요.",
-                    c.sub,
-                    12.,
+                    "설치와 검증이 끝나면 60초 후 한 번 재부팅합니다.",
+                    c.ink,
+                    13.,
                 );
-            });
-        }
+            } else {
+                text(ui, "설치 완료를 확인한 뒤 직접 재부팅하세요.", c.ink, 13.);
+            }
+            text(
+                ui,
+                "첫 부팅 설정에 약 25~30분이 걸립니다. 전원과 인터넷을 유지하세요.",
+                c.sub,
+                12.,
+            );
+        });
         ui.add_space(7.);
         card(ui, c, |ui| {
             ui.horizontal(|ui| {
@@ -1033,11 +1023,7 @@ impl InstallerApp {
                         } else {
                             text(
                                 ui,
-                                if cfg!(feature = "standalone") {
-                                    "공식 원본을 받은 뒤 백업을 검증합니다."
-                                } else {
-                                    "먼저 백업을 검증합니다."
-                                },
+                                "공식 원본을 받은 뒤 백업을 검증합니다.",
                                 c.ink,
                                 14.,
                             );
@@ -1098,16 +1084,7 @@ impl InstallerApp {
                                 ui.label(
                                     R::new("SM6225 Installer").size(23.).strong().color(c.ink),
                                 );
-                                text(
-                                    ui,
-                                    if cfg!(feature = "standalone") {
-                                        "Ubuntu Base 26.04.1 LTS    ·    ARM64"
-                                    } else {
-                                        "Ubuntu Server 26.04.1 LTS    ·    ARM64 Minimal"
-                                    },
-                                    c.sub,
-                                    13.,
-                                );
+                                text(ui, "Ubuntu Base 26.04.1 LTS    ·    ARM64", c.sub, 13.);
                             });
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 self.connection_status(ui, c);

@@ -10,16 +10,7 @@ use std::{
 pub type Choice = Option<(PathBuf, String)>;
 
 pub fn bundled_available() -> bool {
-    if cfg!(feature = "bundled-firehose") {
-        return true;
-    }
-    if cfg!(feature = "standalone") {
-        return false;
-    }
-    std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(|d| d.join("tools/firehose.elf").is_file()))
-        .unwrap_or(false)
+    cfg!(feature = "bundled-firehose")
 }
 pub fn default_hash() -> &'static str {
     crate::pins::FILES
@@ -133,15 +124,13 @@ impl Programmer {
             data: bytes.to_vec(),
         })
     }
-    pub fn load(_assets: &Path, choice: Choice) -> Result<Self> {
+    pub fn load(choice: Choice) -> Result<Self> {
         let (path, expected) = match choice {
             Some(v) => v,
             #[cfg(feature = "bundled-firehose")]
             None => return Self::embedded(),
-            #[cfg(all(feature = "standalone", not(feature = "bundled-firehose")))]
+            #[cfg(not(feature = "bundled-firehose"))]
             None => anyhow::bail!("외부 Firehose를 선택하세요."),
-            #[cfg(not(feature = "standalone"))]
-            None => (_assets.join("firehose.elf"), default_hash().to_owned()),
         };
         let data = read(&path)
             .context("Firehose를 읽을 수 없습니다. 호환되는 제조사 ELF를 선택하세요.")?;
@@ -169,7 +158,7 @@ mod tests {
     #[test]
     fn default_source_and_override() {
         let absent = Path::new(env!("CARGO_MANIFEST_DIR")).join("no-loader-directory");
-        let default = Programmer::load(&absent, None);
+        let default = Programmer::load(None);
         #[cfg(feature = "bundled-firehose")]
         {
             assert!(bundled_available());
@@ -182,11 +171,7 @@ mod tests {
         }
         #[cfg(not(feature = "bundled-firehose"))]
         assert!(default.is_err());
-        assert!(Programmer::load(
-            &absent,
-            Some((absent.join("bad.elf"), default_hash().into()))
-        )
-        .is_err());
+        assert!(Programmer::load(Some((absent.join("bad.elf"), default_hash().into()))).is_err());
     }
     #[test]
     fn loader_rejects_bad_headers_and_switches() {
@@ -197,8 +182,8 @@ mod tests {
         let path = a.join("firehose.elf");
         let mut bytes = read(&path).unwrap();
         assert_eq!(inspect(&path).unwrap(), default_hash());
-        assert!(Programmer::load(&a, Some((path.clone(), "0".repeat(64)))).is_err());
-        assert!(Programmer::load(&a, Some((path, default_hash().into()))).is_ok());
+        assert!(Programmer::load(Some((path.clone(), "0".repeat(64)))).is_err());
+        assert!(Programmer::load(Some((path, default_hash().into()))).is_ok());
         assert!(valid_structure(&bytes[..63]).is_err());
         assert!(valid_structure(&[b'M', b'Z'].repeat(512)).is_err());
         assert!(read(Path::new(r"\\example\share\programmer.elf")).is_err());

@@ -393,6 +393,15 @@ pub fn build(
 mod tests {
     use super::*;
     #[test]
+    fn seed_rejects_invalid_account_and_hostname() {
+        let h = format!("$2b$12${}", "A".repeat(53));
+        let net = Network::default();
+        assert!(settings(&net, "root", "sm6225", h.as_bytes(), true).is_err());
+        assert!(settings(&net, "ubuntu", "-invalid", h.as_bytes(), true).is_err());
+        assert!(settings(&net, "ubuntu", "sm6225", h.as_bytes(), false).is_ok());
+    }
+
+    #[test]
     fn seed_and_manifest() -> Result<()> {
         validate(&serde_json::from_slice(MAP)?)?;
         let mut n = Network::default();
@@ -417,7 +426,9 @@ mod tests {
                 let b = settings(&n, "testlab", "sm6225", h.as_bytes(), auto_reboot)?;
                 let v: Value = serde_json::from_slice(&b)?;
                 ensure!(
-                    v["ssh"] == (mode & 2 != 0)
+                    v["user"] == "testlab"
+                        && v["hostname"] == "sm6225"
+                        && v["ssh"] == (mode & 2 != 0)
                         && v["auto_reboot"] == auto_reboot
                         && v["ssid"].is_string() == (mode & 1 != 0)
                         && b.len() == 16384,

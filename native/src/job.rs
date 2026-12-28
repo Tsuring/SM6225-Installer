@@ -1,6 +1,6 @@
 use crate::{
     chunks, firmware,
-    image::{self, hash, B},
+    image::{hash, B},
     pins,
     transport::{self, Device},
     ANDROID, UBUNTU,
@@ -523,8 +523,6 @@ pub fn install(
         "절전 방지 요청 실패"
     );
     let _awake = Awake;
-    #[cfg(not(feature = "standalone"))]
-    let _ = auto_reboot;
     network.validate()?;
     ensure!(
         crate::account::valid(&username),
@@ -547,32 +545,10 @@ pub fn install(
             .format_for_version(bcrypt::Version::TwoB),
     );
     drop(password);
-    #[cfg(not(feature = "standalone"))]
-    let root = std::env::current_exe()?
-        .parent()
-        .context("설치 경로 오류")?
-        .to_owned();
-    #[cfg(not(feature = "standalone"))]
-    let assets = root.join("tools");
-    #[cfg(not(feature = "standalone"))]
-    let _assets = check_assets(&assets)?;
-    #[cfg(not(feature = "standalone"))]
-    let loader = Programmer::load(&assets, programmer)?;
-    #[cfg(not(feature = "standalone"))]
-    let layer = if network.profile().is_some() {
-        Some(crate::network::open(lock(&assets.join("network.smp"))?)?)
-    } else {
-        None
-    };
-    #[cfg(not(feature = "standalone"))]
-    let mut media = lock(&root.join("system.smp"))?;
-    #[cfg(not(feature = "standalone"))]
-    ensure!(hash(&mut media)? == image::SYSTEM, "system.smp 해시 불일치");
     let home = protect(&base, 70)?;
     let _ = tx.send(Event::Folder(home.clone()));
-    #[cfg(feature = "standalone")]
     let (assets, loader, _locks) = {
-        let loader = Programmer::load(&home, programmer)?;
+        let loader = Programmer::load(programmer)?;
         let mut pins =
             crate::os_build::prepare(&home, &network, &mut |s, p| update(0, s, 0.90 * p))?;
         let tools = crate::online::tools(&home, false, &mut |_, p| {
@@ -730,12 +706,9 @@ pub fn install(
     )?;
     log("Android 백업 대조 및 복원 모의 실행 완료")?;
     update(3, "출고 Wi-Fi 주소와 기기별 펌웨어 구성 중", 0.);
-    #[cfg(feature = "standalone")]
     let _built = crate::online::complete(&home, &src.path, &assets)?;
-    #[cfg(feature = "standalone")]
     let _verified = check_assets(&assets)?;
     let nv = firmware::firmware(&src.path, &work, &assets)?;
-    #[cfg(feature = "standalone")]
     {
         ensure!(nv.len() == 4, "NV 구성 오류");
         crate::os_build::build(
@@ -755,32 +728,6 @@ pub fn install(
         } else {
             "보드 설치 완료 후 수동 재부팅"
         })?;
-    }
-    #[cfg(not(feature = "standalone"))]
-    {
-        image::materialize(
-            &mut media,
-            &work.join("lun0.img"),
-            &nv,
-            hashed.as_bytes(),
-            |p| update(3, "Ubuntu Server Minimal 구성 중", 0.55 * p),
-        )?;
-        if let Some(layer) = layer {
-            update(3, "네트워크 및 원격 로그인 설정 중", 0.55);
-            network.apply(layer, &work.join("lun0.img"), hashed.as_bytes(), &username)?;
-            log("선택한 네트워크 구성 적용 및 검증 완료")?;
-        }
-        update(3, "사용자 계정 적용 및 확인 중", 0.53);
-        crate::account::apply(
-            &work.join("lun0.img"),
-            network.profile(),
-            &username,
-            hashed.as_bytes(),
-        )?;
-        log("로그인 계정 및 홈 디렉터리 확인 완료")?;
-        drop(network);
-        update(3, "호스트명 적용 및 확인 중", 0.55);
-        crate::hostname::apply(&work.join("lun0.img"), &hostname)?;
     }
     drop(hashed);
     let mut locked = lock_images(&work, &UBUNTU)?;
@@ -939,7 +886,6 @@ pub fn entry() -> Result<()> {
             println!("9008 count={}", found.len());
             return Ok(());
         }
-        #[cfg(feature = "standalone")]
         {
             if args.len() == 2 && args[0] == "--notices" {
                 return put(
@@ -960,32 +906,7 @@ pub fn entry() -> Result<()> {
                 return Ok(());
             }
         }
-        if args.len() == 1 && args[0] == "--check-recovery" {
-            let tools = std::env::current_exe()?
-                .parent()
-                .context("복구 경로 오류")?
-                .join("tools");
-            let _locks = check_tools(&tools, true)?;
-            return Ok(());
-        }
-        ensure!(
-            args.len() == 1 && args[0] == "--check-package",
-            "지원하지 않는 옵션"
-        );
-        let root = std::env::current_exe()?
-            .parent()
-            .context("설치 경로 오류")?
-            .to_owned();
-        let _tools = check_assets(&root.join("tools"))?;
-        if root.join("tools/firehose.elf").exists() {
-            Programmer::load(&root.join("tools"), None)?;
-        }
-        let _layer = crate::network::open(lock(&root.join("tools/network.smp"))?)?;
-        ensure!(
-            hash(&mut lock(&root.join("system.smp"))?)? == image::SYSTEM,
-            "system.smp 검증 실패"
-        );
-        Ok(())
+        bail!("지원하지 않는 옵션")
     })();
     match result {
         Ok(()) => println!("OK"),

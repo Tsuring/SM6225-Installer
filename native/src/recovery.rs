@@ -204,19 +204,13 @@ pub fn restore(
         let _ = tx.send(Event::Progress(i, msg.into(), p));
     };
     update(0, "복원 도구와 백업 확인 중", -1.);
-    #[cfg(not(feature = "standalone"))]
-    let assets = std::env::current_exe()?
-        .parent()
-        .context("복구 경로 오류")?
-        .join("tools");
     let home = protect(&base, 35)?;
     let _ = tx.send(Event::Folder(home.clone()));
-    #[cfg(feature = "standalone")]
     let assets = crate::online::tools(&home, true, &mut |_, p| {
         update(0, "복원용 QDL 다운로드 및 검증", p)
     })?;
     let _tools = check_tools(&assets, true)?;
-    let loader = Programmer::load(&assets, programmer)?;
+    let loader = Programmer::load(programmer)?;
     let log = |text: &str| -> Result<()> {
         let mut f = OpenOptions::new()
             .create(true)
@@ -302,13 +296,10 @@ mod tests {
         let job = PathBuf::from(std::env::var_os("SM_BACKUP").unwrap());
         let home = PathBuf::from(std::env::var_os("SM_REHEARSAL").unwrap());
         let _tools = check_tools(&assets, false)?;
-        let loader = Programmer::load(
-            &assets,
-            Some((
-                assets.join("firehose.elf"),
-                crate::programmer::default_hash().to_owned(),
-            )),
-        )?;
+        let loader = Programmer::load(Some((
+            assets.join("firehose.elf"),
+            crate::programmer::default_hash().to_owned(),
+        )))?;
         let session = Runtime::create(&home, &assets, loader, true)?;
         let mut b = verify_backup(&job, &assets, |_| {})?;
         assert_eq!(b.proof.ranges.len(), 125);
@@ -380,7 +371,7 @@ mod tests {
     }
 }
 
-#[cfg(all(test, feature = "standalone"))]
+#[cfg(test)]
 pub(super) fn check_offline(stock: &Path, tools: &Path) -> Result<usize> {
     Ok(verify_backup(stock, tools, |_| {})?.proof.ranges.len())
 }

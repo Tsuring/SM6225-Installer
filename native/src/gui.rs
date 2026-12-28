@@ -13,11 +13,7 @@ const SOFT: egui::Color32 = egui::Color32::GRAY;
 const RED: egui::Color32 = egui::Color32::from_rgb(186, 55, 42);
 const GREEN: egui::Color32 = egui::Color32::GREEN;
 const STEPS: [&str; 7] = [
-    if cfg!(feature = "standalone") {
-        "자동 다운로드 및 기기 확인"
-    } else {
-        "기기와 패키지 확인"
-    },
+    "자동 다운로드 및 기기 확인",
     "Android 전체 백업",
     "원본 대조 및 복원 검사",
     "Ubuntu 이미지 구성",
@@ -167,7 +163,7 @@ impl InstallerApp {
             output_folder: dirs_home(),
             hostname: crate::hostname::DEFAULT.trim().to_owned(),
             username: "ubuntu".to_owned(),
-            auto_reboot: cfg!(feature = "standalone"),
+            auto_reboot: true,
             job_folder: String::new(),
             existing_folder: String::new(),
             restore_backup: String::new(),
@@ -657,11 +653,7 @@ impl InstallerApp {
                                             .to_owned()
                                     }
                                 } else if installed {
-                                    if cfg!(feature = "standalone") {
-                                        install_completion_message(&self.username, self.auto_reboot)
-                                    } else {
-                                        format!("설치 및 기기 검증이 끝났습니다. 전원과 연결을 유지하고 본체의 Ubuntu 로그인 후 인터넷에 연결해 자동 설정 완료를 확인하세요. 계정 이름은 {}입니다.", self.username)
-                                    }
+                                    install_completion_message(&self.username, self.auto_reboot)
                                 } else {
                                     "설치가 취소되었습니다. 기기 기록은 변경하지 않았습니다."
                                         .to_owned()
@@ -833,10 +825,8 @@ impl InstallerApp {
                     ui.add_space(6.0);
                     ui.label(&dialog.wifi_summary);
                     ui.label(format!("Ubuntu 계정   {}    ·    호스트명   {}", self.username, self.hostname));
-                    if cfg!(feature="standalone"){
-                        if !self.wifi_enabled && self.selected_wifi_summary.contains("사용 안 함"){
-                            ui.label("Wi-Fi를 설정하지 않았다면 유선 인터넷을 연결하세요.");
-                        }
+                    if !self.wifi_enabled && self.selected_wifi_summary.contains("사용 안 함"){
+                        ui.label("Wi-Fi를 설정하지 않았다면 유선 인터넷을 연결하세요.");
                     }
                     ui.label(&dialog.ssh_summary);
                     if let Some(path) = &self.programmer_path {
@@ -853,15 +843,13 @@ impl InstallerApp {
                         "승인하면 UFS 저장 공간을 초기화합니다. Android와 모든 사용자 데이터가 삭제됩니다.",
                     );
                     ui.strong("승인 후 전원과 USB를 유지하세요. 설치를 중단하면 부팅할 수 없게 될 수 있습니다.");
-                    if cfg!(feature = "standalone") {
-                        ui.add_space(5.0);
-                        ui.label(format!("첫 부팅 동작   {}", auto_reboot_summary(self.auto_reboot)));
-                        if self.auto_reboot {
-                            ui.label("기록 후에도 본체에서 약 25~30분간 설치가 이어집니다. 전원과 인터넷을 유지하세요.");
-                            ui.label("재부팅 예고가 뜨면 sudo shutdown -c 명령으로 예약만 취소할 수 있습니다.");
-                        } else {
-                            ui.label("Windows 설치기 완료 뒤에도 Ubuntu 초기 설정이 이어집니다. 자동 재부팅은 하지 않으며 설정 완료 후 직접 재부팅하세요.");
-                        }
+                    ui.add_space(5.0);
+                    ui.label(format!("첫 부팅 동작   {}", auto_reboot_summary(self.auto_reboot)));
+                    if self.auto_reboot {
+                        ui.label("기록 후에도 본체에서 약 25~30분간 설치가 이어집니다. 전원과 인터넷을 유지하세요.");
+                        ui.label("재부팅 예고가 뜨면 sudo shutdown -c 명령으로 예약만 취소할 수 있습니다.");
+                    } else {
+                        ui.label("Windows 설치기 완료 뒤에도 Ubuntu 초기 설정이 이어집니다. 자동 재부팅은 하지 않으며 설정 완료 후 직접 재부팅하세요.");
                     }
                     ui.add_space(16.0);
                     ui.horizontal(|ui| {
@@ -931,7 +919,7 @@ impl InstallerApp {
         }
         if let Some((installed, message)) = &self.finished {
             let title = if *installed {
-                if self.mode == Mode::Install && cfg!(feature = "standalone") {
+                if self.mode == Mode::Install {
                     "기록 완료 · Ubuntu 설정 진행 중"
                 } else {
                     "설치 완료"

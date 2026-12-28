@@ -151,13 +151,11 @@ fn layout_and_confirmation() {
                     .unwrap_or_else(|| panic!("missing {name}"));
                 assert!(pos.x < size[0] && pos.y < size[1], "{name} {pos:?}");
             }
-            if cfg!(feature = "standalone") {
-                let (_, pos) = labels
-                    .iter()
-                    .find(|(s, _)| s.contains("보드 설치 후 자동 재부팅"))
-                    .expect("missing standalone reboot option");
-                assert!(pos.x < size[0] && pos.y < size[1], "reboot option {pos:?}");
-            }
+            let (_, pos) = labels
+                .iter()
+                .find(|(s, _)| s.contains("보드 설치 후 자동 재부팅"))
+                .expect("missing standalone reboot option");
+            assert!(pos.x < size[0] && pos.y < size[1], "reboot option {pos:?}");
         }
     }
     app.change_mode(Mode::Restore);
@@ -259,7 +257,7 @@ fn optional_network_defaults_off_and_wifi_secret_is_cleared() {
     app.wifi_password = "SamplePass 42".into();
     app.wifi_sae = true;
     let network = app.take_network();
-    assert_eq!(network.profile(), Some("wifi"));
+    assert!(network.wifi.is_some() && network.ssh.is_none());
     assert!(network.validate().is_ok());
     drop(network);
 
@@ -299,23 +297,18 @@ fn username_defaults_and_blocks_invalid_accounts() {
 #[test]
 fn standalone_auto_reboot_defaults_on_and_completion_separates_windows_from_ubuntu() {
     let app = InstallerApp::new();
-    assert_eq!(app.auto_reboot, cfg!(feature = "standalone"));
-    if cfg!(feature = "standalone") {
-        assert!(auto_reboot_summary(app.auto_reboot).contains("60초"));
-        let message = install_completion_message("ubuntu", true);
-        assert!(message.contains("Windows 설치기"));
-        assert!(message.contains("Ubuntu 초기 설정 완료를 뜻하지 않습니다"));
-        assert!(message.contains("60초 안내 후 자동 재부팅"));
-        assert!(message.contains("sudo shutdown -c"));
-        assert!(install_completion_message("ubuntu", false).contains("자동 재부팅은 하지 않습니다"));
-    }
+    assert!(app.auto_reboot);
+    assert!(auto_reboot_summary(app.auto_reboot).contains("60초"));
+    let message = install_completion_message("ubuntu", true);
+    assert!(message.contains("Windows 설치기"));
+    assert!(message.contains("Ubuntu 초기 설정 완료를 뜻하지 않습니다"));
+    assert!(message.contains("60초 안내 후 자동 재부팅"));
+    assert!(message.contains("sudo shutdown -c"));
+    assert!(install_completion_message("ubuntu", false).contains("자동 재부팅은 하지 않습니다"));
 }
 
 #[test]
 fn standalone_final_approval_displays_reboot_and_destructive_safety_details() {
-    if !cfg!(feature = "standalone") {
-        return;
-    }
     let ctx = egui::Context::default();
     let mut app = InstallerApp::new();
     app.busy = true;
