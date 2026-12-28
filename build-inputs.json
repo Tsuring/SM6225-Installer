@@ -1,78 +1,78 @@
 {
-  "version": "1.0.1",
-  "exe_sha256": "28cc83e3ebba5caa35a86575018ba084452e17516e006182c5cc41fbc00f216a",
+  "version": "1.0.2",
+  "exe_sha256": "1a70122a1a95afe99900ee1f4925f6210b4c6e546fbf6d7cace445a3a755e5eb",
   "inputs": [
     {
       "path": "assets/board.json",
-      "offset": 84469109,
+      "offset": 84497317,
       "length": 8428,
       "sha256": "c7f7feee4cfba630348cc2cce6f09070cc916246ee5aa81b0533b89e77940e9a"
     },
     {
       "path": "assets/ufs6.xml",
-      "offset": 84477537,
+      "offset": 84505745,
       "length": 2148,
       "sha256": "be433c5bf25dad83fedadbe7b2a650197ec9bdbdfb215f1e637e333c70895f5e"
     },
     {
       "path": "assets/ufs4.xml",
-      "offset": 84479685,
+      "offset": 84507893,
       "length": 2138,
       "sha256": "f106b1c07fe33e200df797f9141b51a6d13e27125ec7f5c14e245d739fd1aadc"
     },
     {
       "path": "assets/soc-gpt.bin",
-      "offset": 84481823,
+      "offset": 84510031,
       "length": 45056,
       "sha256": "37b1b5d0d7cdeddb9fea51de4bb253d82abad1cf3fa6168b0628ef1f93ecafb2"
     },
     {
       "path": "assets/firehose.elf",
-      "offset": 73793898,
+      "offset": 73822106,
       "length": 670608,
       "sha256": "5f37d7a49275728f4d58c8b972e1e273efad9178e6c49e20cac49114a0b7a217"
     },
     {
       "path": "native/recipes/fv.json",
-      "offset": 82196800,
+      "offset": 82225008,
       "length": 7807,
       "sha256": "57d922264a5e4d7d064dae469cfb099773ec0993e72f1242ee413aeeab474a84"
     },
     {
       "path": "native/recipes/fv.dat",
-      "offset": 74466585,
+      "offset": 74494793,
       "length": 7730167,
       "sha256": "9ff15bc91dbeda8ce5fdf2b1de94ed52151ab8d2c7725bc719df9557245b4525"
     },
     {
       "path": "native/recipes/board.json",
-      "offset": 82204840,
+      "offset": 82233048,
       "length": 18844,
       "sha256": "413928de45410d0a817228c90ca5a958810d671c0cebc15eebdccd4e9a2b1ad2"
     },
     {
       "path": "native/recipes/board.dat",
-      "offset": 82223684,
+      "offset": 82251892,
       "length": 2245222,
       "sha256": "bb2019f894431cc0c78d3277bd0190d7ac5989203dc875b0e89f3ccdfce841fb"
     },
     {
       "path": "native/recipes/xbl.dat",
-      "offset": 73759119,
+      "offset": 73787375,
       "length": 11551,
       "sha256": "f44efcf8c49898904a7a8347cd5f9d6733b3c651413f045574f15326f7bffd69"
     },
     {
       "path": "native/recipes/base-map.json",
       "offset": 4380702,
-      "length": 430602,
-      "sha256": "96ebb88bbfcb3260fb300fdbc3733d7390852903786e7cee061106922c90a31a"
+      "length": 430910,
+      "sha256": "e006b999a202357bca88f284cc2cec745343700036407219b72e81c430840ebc"
     },
     {
       "path": "native/recipes/base-map.dat",
-      "offset": 4811405,
-      "length": 68896795,
-      "sha256": "4a40255e767fd80dfddb27f7ecd906932283c9b9e3e239eb016e3152b9bc88fa"
+      "offset": 4811713,
+      "length": 68924750,
+      "sha256": "b09df1e91d80005fa44ffca2e60648a36a4436fbcdbd33eae1b509a6c205c23a"
     },
     {
       "path": "native/recipes/notices.zip",
