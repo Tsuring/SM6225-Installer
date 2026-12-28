@@ -488,7 +488,7 @@ impl InstallerApp {
                     edit(
                         ui,
                         &mut self.restore_backup,
-                        "이전 작업 폴더 또는 Android 폴더",
+                        "작업 폴더 또는 Android 백업 폴더",
                         false,
                         ui.available_width() - if selected { 124. } else { 84. },
                         c,
@@ -604,7 +604,7 @@ impl InstallerApp {
             head(ui, c, 1, "Android 전체 복원", None, None);
             text(
                 ui,
-                "기존 설치기가 만든 기기별 백업을 사용합니다.",
+                "이 기기의 검증된 Android 백업을 선택하세요.",
                 c.ink,
                 14.,
             );
