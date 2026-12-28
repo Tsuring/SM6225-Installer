@@ -4,7 +4,7 @@ A Windows x64 installer for Ubuntu Base 26.04.1 ARM64 on a verified SM6225 board
 
 [Download v1.0.2](https://github.com/Tsuring/SM6225-Installer/releases/download/v1.0.2/SM6225-Installer-1.0.2-Windows-x64.zip) · [SHA-256](https://github.com/Tsuring/SM6225-Installer/releases/download/v1.0.2/SM6225-Installer-1.0.2-Windows-x64.zip.sha256) · [Build from source](BUILD.md)
 
-ZIP SHA-256 `3ff81cc84899c9c525d334ca7864176e7934ab2b8a9713f76f92a521164fa63b`
+ZIP SHA-256 `b30721b96074b559312e1a1ffd3bc8edceb8be6c031eb16b106192df41a2ae80`
 
 > [!WARNING]
 > Final approval replaces the storage layout and erases the existing operating system and user data. Use a stable power supply and keep the USB cable connected. Incorrect firmware or an interrupted write can leave the device unbootable.

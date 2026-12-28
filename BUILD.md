@@ -13,7 +13,7 @@ Set-Location SM6225-Installer
 
 The Git tree omits binary payloads, private backups and developer work folders. This build depends on the public release for the 13 embedded binary and data inputs. The repository does not contain the upstream firmware sources or a complete from-scratch firmware toolchain.
 
-Download the [v1.0.2 Windows ZIP](https://github.com/Tsuring/SM6225-Installer/releases/download/v1.0.2/SM6225-Installer-1.0.2-Windows-x64.zip) and verify its [SHA-256 checksum](https://github.com/Tsuring/SM6225-Installer/releases/download/v1.0.2/SM6225-Installer-1.0.2-Windows-x64.zip.sha256) (`3ff81cc84899c9c525d334ca7864176e7934ab2b8a9713f76f92a521164fa63b`). Put the extracted `SM6225-Installer.exe` in the repository root. Run the following Python 3 snippet there. It reads the release without executing it, checks the executable hash and every input in [build-inputs.json](build-inputs.json), and writes only missing inputs. These files are ignored by Git.
+Download the [v1.0.2 Windows ZIP](https://github.com/Tsuring/SM6225-Installer/releases/download/v1.0.2/SM6225-Installer-1.0.2-Windows-x64.zip) and verify its [SHA-256 checksum](https://github.com/Tsuring/SM6225-Installer/releases/download/v1.0.2/SM6225-Installer-1.0.2-Windows-x64.zip.sha256) (`b30721b96074b559312e1a1ffd3bc8edceb8be6c031eb16b106192df41a2ae80`). Put the extracted `SM6225-Installer.exe` in the repository root. Run the following Python 3 snippet there. It reads the release without executing it, checks the executable hash and every input in [build-inputs.json](build-inputs.json), and writes only missing inputs. These files are ignored by Git.
 
 ```python
 from pathlib import Path

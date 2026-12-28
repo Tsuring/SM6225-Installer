@@ -1,6 +1,6 @@
 {
   "version": "1.0.2",
-  "exe_sha256": "d38cdecc46dea55ea81df17bb9516bda2044fc627b4fe4ed7c111d4801e7a093",
+  "exe_sha256": "c7dd10eeabe4d0139a22dc25af1fe30510a07647892fc1d7896b64df71fe2483",
   "inputs": [
     {
       "path": "assets/board.json",
