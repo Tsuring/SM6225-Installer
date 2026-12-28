@@ -20,6 +20,10 @@ The SoC name alone cannot establish compatibility. The installation wizard rejec
 
 ## Changes in v1.0.2
 
+**Rebuilt Windows package.** The v1.0.2 tag and ZIP were updated in place. The installer now uses one Ubuntu Base image preparation path and clarifies how Android backups are checked. Existing installations do not need to be reinstalled. If you downloaded the earlier ZIP, download the current ZIP and checksum together.
+
+ZIP SHA-256 `3ff81cc84899c9c525d334ca7864176e7934ab2b8a9713f76f92a521164fa63b`
+
 - First boot installs `util-linux-extra` for RTC synchronization and verifies that `hwclock` runs.
 - First boot also installs `dosfstools` and checks that systemd will check the EFI filesystem before mounting it on later boots.
 - The Ubuntu image sets the reboot watchdog to 30 seconds, within the range supported by the reference board. The runtime watchdog setting stays unchanged.
@@ -70,7 +74,9 @@ See the [driver sources and build guide](drivers/README.md) for the 16 DKMS pack
 
 ## Verification and scope
 
-The v1.0.2 build passed 44 automated tests and 12 setup checks. Isolated ARM64 tests covered both reboot choices with a simulated scheduling command. EFI filesystem checks passed on both test images after injecting and repairing a dirty flag.
+The rebuilt Windows installer passed 45 automated tests. The default test run skipped 13 tests. All 13 embedded build inputs match the original v1.0.2 release.
+
+Earlier validation of the same Ubuntu image included 12 setup checks. Isolated ARM64 tests covered both reboot choices with a simulated scheduling command. EFI filesystem checks passed on both test images after injecting and repairing a dirty flag.
 
 On the reference board, a normal reboot confirmed the EFI check before mounting, the 30-second reboot watchdog and successful RTC sampling. An earlier interrupted boot remains unexplained. The complete six-LUN conversion, automatic reboot and Android recovery have not been exercised together on hardware with v1.0.2.
 

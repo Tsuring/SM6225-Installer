@@ -4,9 +4,16 @@ Use Windows x64, Rust stable with the MSVC target, Visual Studio C++ Build Tools
 
 ## Build inputs
 
+The v1.0.2 tag and Windows archive were updated in place. Use the current archive and manifest together. If you checked out the original tag, save any local work and fetch the updated tag before building.
+
+```powershell
+git fetch origin +refs/tags/v1.0.2:refs/tags/v1.0.2
+git switch --detach v1.0.2
+```
+
 The Git tree omits binary payloads, private backups and developer work folders. This build depends on the public release for the 13 embedded binary and data inputs. The repository does not contain the upstream firmware sources or a complete from-scratch firmware toolchain.
 
-Download the [v1.0.2 ZIP](https://github.com/Tsuring/SM6225-Installer/releases/tag/v1.0.2), verify its SHA-256 digest (`9db8c0dc74db686f78e3c36e33b044fdcceaeaa012cf151f82447c641dce7605`), and put the extracted `SM6225-Installer.exe` in the repository root. Run the following Python 3 snippet there. It reads the release without executing it, checks the executable hash and every input in [build-inputs.json](build-inputs.json), and writes only missing inputs. These files are ignored by Git.
+Download the [v1.0.2 ZIP](https://github.com/Tsuring/SM6225-Installer/releases/tag/v1.0.2), verify its SHA-256 digest (`3ff81cc84899c9c525d334ca7864176e7934ab2b8a9713f76f92a521164fa63b`), and put the extracted `SM6225-Installer.exe` in the repository root. Run the following Python 3 snippet there. It reads the release without executing it, checks the executable hash and every input in [build-inputs.json](build-inputs.json), and writes only missing inputs. These files are ignored by Git.
 
 ```python
 from pathlib import Path
